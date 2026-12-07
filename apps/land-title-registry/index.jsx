@@ -41,14 +41,14 @@ export default function LandRegistry(){
 
  const management=appPath.endsWith('/manage');
  async function register(fields){
-  const data={id:clean(fields.get('parcel')).toUpperCase(),address:clean(fields.get('address')),owner:clean(fields.get('owner'))};
+  const data={id:clean(fields.get('parcel'),'parcel').toUpperCase(),address:clean(fields.get('address'),'address'),owner:clean(fields.get('owner'),'owner')};
   await append('Title registered',data,chain=>{
    if(titles(chain).has(data.id))throw fieldError('parcel','This parcel ID is already registered.');
   });
   return {message:'Title registered on the local ledger.',actions:<a href={recordUrl(data.id)}>View ownership history</a>};
  }
  async function request(fields){
-  const data={id:clean(fields.get('parcel')).toUpperCase(),seller:clean(fields.get('seller')),buyer:clean(fields.get('buyer'))};
+  const data={id:clean(fields.get('parcel'),'parcel').toUpperCase(),seller:clean(fields.get('seller'),'seller'),buyer:clean(fields.get('buyer'),'buyer')};
   await append('Transfer requested',data,chain=>{
    const current=titles(chain).get(data.id);
    if(!current)throw fieldError('parcel','Select a registered parcel.');

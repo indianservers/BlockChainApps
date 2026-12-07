@@ -22,12 +22,12 @@ export function workflowUrl(base,action,params={}){
  return base+'/manage?'+query;
 }
 
-export function Workflow({actions,children}){
+export function Workflow({actions,children,onChange}){
  const [chosen,setChosen]=useState(new URLSearchParams(location.search).get('action'));
  const active=actions.find(action=>action[0]===chosen)?.[0]||actions[0][0];
  return <div className="lab-workflow">
   <div className="workflow-picker" role="group" aria-label="Choose a workflow">
-   {actions.map(([id,label])=><button key={id} type="button" className={id===active?'':'secondary'} aria-pressed={id===active} onClick={()=>setChosen(id)}>{label}</button>)}
+   {actions.map(([id,label])=><button key={id} type="button" className={id===active?'':'secondary'} aria-pressed={id===active} onClick={()=>{if(id!==active){setChosen(id);onChange?.();}}}>{label}</button>)}
   </div>
   <div key={active}>{children(active)}</div>
  </div>;
@@ -37,7 +37,7 @@ export function Field({label,name,children,hint,problem,...props}){
  const id=useId();
  const validation=useContext(FormErrors);
  const field=name??children?.props.name;
- const error=validation?.field===field?validation.message:problem;
+ const error=validation&&validation.field===field?validation.message:problem;
  const attributes={'aria-labelledby':id,'aria-invalid':error?true:undefined,
   'aria-describedby':[hint&&id+'-hint',error&&id+'-error'].filter(Boolean).join(' ')||undefined};
  return <label><span id={id}>{label}</span>
@@ -51,7 +51,7 @@ export function fieldError(field,message){
  return Object.assign(new Error(message),{field});
 }
 
-export function LedgerForm({onSubmit,label,children,reset=true,disabled=false}){
+export function LedgerForm({onSubmit,label,children,reset=true,disabled=false,clearOnChange=false,busyLabel='Processing…'}){
  const pending=useRef(false);
  const feedback=useRef(null);
  const [status,setStatus]=useState(null);
@@ -83,19 +83,20 @@ export function LedgerForm({onSubmit,label,children,reset=true,disabled=false}){
   }catch(error){showError(error,form);}
   finally{pending.current=false;setBusy(false);}
  }
- return <form className="lab-form" noValidate onSubmit={submit} onChange={event=>{if(status?.field===event.target.name)setStatus(null)}}>
+ return <form className="lab-form" noValidate onSubmit={submit} onChange={event=>{if(clearOnChange||status?.field===event.target.name)setStatus(null)}}>
   <FormErrors.Provider value={status?.error&&status.field?status:null}>
    <div className="fields">{children}</div>
   </FormErrors.Provider>
-  <button type="submit" className="wide" disabled={busy||disabled}>{busy?'Processing…':label}</button>
+  {(!disabled||!status)&&<button type="submit" className="wide" disabled={busy||disabled}>{busy?busyLabel:label}</button>}
   {status&&!status.field&&<div ref={feedback} tabIndex={-1}><Notice error={status.error}>{status.message}</Notice></div>}
+  {status?.details&&<div className="form-result">{status.details}</div>}
   {status?.actions&&<div className="toolbar next-actions">{status.actions}</div>}
  </form>;
 }
 
-export function clean(value){
+export function clean(value,field){
  const text=String(value??'').trim();
- if(!text)throw Error('Complete all required fields.');
+ if(!text)throw fieldError(field,'Enter a value for this field.');
  return text;
 }
 

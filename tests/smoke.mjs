@@ -158,80 +158,123 @@ try {
     await page.waitForURL(origin+'/');
   }
 
-  await route('/land-registry/manage','Registrar Review');
-  const registration=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Register Parcel'})});
+  const panel=name=>page.locator('section.panel').filter({has:page.getByRole('heading',{name,exact:true})});
+  const workflow=label=>page.getByRole('group',{name:'Choose a workflow'}).getByRole('button',{name:label,exact:true});
+  await route('/land-registry/manage?action=review','Registrar Review');
+  await page.getByText('There are no transfers awaiting review.').waitFor();
+  await workflow('Register parcel').click();
+  const registration=panel('Register Parcel');
+  await registration.getByRole('button',{name:'Register Parcel'}).click();
+  assert.equal(await registration.getByLabel('Parcel ID').getAttribute('aria-invalid'),'true');
   await registration.getByLabel('Parcel ID').fill('QA-PARCEL');
   await registration.getByLabel('Property address').fill('12 River Road');
   await registration.getByLabel('Initial owner').fill('Demo Seller');
   await registration.getByRole('button',{name:'Register Parcel'}).click();
   await page.getByText('Title registered on the local ledger.').waitFor();
-  const transfer=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Request Transfer'})});
-  await transfer.getByLabel('Parcel ID').fill('QA-PARCEL');
-  await transfer.getByLabel('Recorded seller').fill('Wrong Owner');
+  await page.getByRole('link',{name:'View ownership history'}).click();
+  await page.getByLabel('Search parcels').fill('river road');
+  await page.getByRole('button',{name:'Search',exact:true}).click();
+  await page.getByRole('link',{name:'Request transfer',exact:true}).click();
+  const transfer=panel('Request Transfer');
+  assert.equal(await transfer.getByLabel('Parcel ID').inputValue(),'QA-PARCEL');
+  assert.equal(await transfer.getByLabel('Recorded seller').inputValue(),'Demo Seller');
+  await transfer.getByLabel('New buyer').fill('Demo Seller');
+  await transfer.getByRole('button',{name:'Request Transfer'}).click();
+  await page.getByText('The buyer must differ from the current owner.').waitFor();
   await transfer.getByLabel('New buyer').fill('Demo Buyer');
   await transfer.getByRole('button',{name:'Request Transfer'}).click();
-  await page.getByText('The seller must match the recorded parcel owner.').waitFor();
-  await transfer.getByLabel('Recorded seller').fill('Demo Seller');
-  await transfer.getByRole('button',{name:'Request Transfer'}).click();
   await page.getByText('Transfer requested. It is ready for registrar review.').waitFor();
-  await page.getByLabel('Pending transfer').selectOption('QA-PARCEL');
+  await page.getByRole('link',{name:'Open registrar queue'}).click();
+  await page.getByRole('button',{name:'Review transfer for QA-PARCEL'}).click();
+  await page.getByRole('heading',{name:'Confirm ownership transfer'}).waitFor();
   await page.getByRole('button',{name:'Approve Transfer'}).click();
   await page.getByText('Transfer approved. Ownership history has been updated.').waitFor();
-  await route('/land-registry?parcel=QA-PARCEL','Ownership History');
-  await page.getByRole('cell',{name:'Demo Buyer',exact:true}).first().waitFor();
-  await route('/land-registry/audit','Ledger Audit');
+  await page.getByRole('link',{name:'View ownership history'}).click();
+  await page.locator('.record-timeline').getByText('Transfer approved',{exact:true}).waitFor();
+  await page.locator('.record-timeline').getByRole('link',{name:/Block #/}).last().click();
+  await page.getByText('Transaction hash',{exact:true}).first().waitFor();
   await checkAudit();
+  await page.getByText('First failing block').waitFor();
 
-  await route('/donations/manage','Allocate Donation');
-  const panel=name=>page.locator('section.panel').filter({has:page.getByRole('heading',{name,exact:true})});
+  await route('/donations/manage?action=project','Create Project');
   await panel('Create Project').getByLabel('Project name').fill('QA Project');
   await panel('Create Project').getByRole('button').click();
   await page.getByText('Project created.',{exact:true}).waitFor();
+  await workflow('Record donation').click();
   await panel('Record Donation').getByLabel('Donor name or alias').fill('QA Donor');
   await panel('Record Donation').getByLabel('Amount (INR)').fill('250.50');
   await panel('Record Donation').getByRole('button').click();
   await page.getByText(/Donation recorded as D-/).waitFor();
+  await page.getByRole('link',{name:'Allocate this donation'}).click();
   const allocation=panel('Allocate Donation');
-  const donationLabel=await allocation.getByLabel('Donation',{exact:true}).getByRole('option',{name:/QA Donor/}).textContent();
-  await allocation.getByLabel('Donation',{exact:true}).selectOption({label:donationLabel});
+  assert.match(await allocation.getByLabel('Donation',{exact:true}).inputValue(),/^D-/);
+  await allocation.getByText('Available: ₹250.50',{exact:true}).waitFor();
   await allocation.getByLabel('Project',{exact:true}).selectOption({label:'QA Project'});
   await allocation.getByLabel('Amount (INR)').fill('251');
+  await allocation.getByText('Amount exceeds the unallocated donation balance.').waitFor();
   await allocation.getByRole('button').click();
-  await page.getByText('Amount exceeds the unallocated donation balance.').waitFor();
   await allocation.getByLabel('Amount (INR)').fill('250.50');
   await allocation.getByRole('button').click();
   await page.getByText('Donation allocated to the project.').waitFor();
+  await page.getByRole('link',{name:'Record project spending'}).click();
   const disbursement=panel('Record Disbursement');
-  await disbursement.getByLabel('Project',{exact:true}).selectOption({label:'QA Project'});
   await disbursement.getByLabel('Amount (INR)').fill('50.25');
   await disbursement.getByLabel('Receipt reference').fill('QA-RECEIPT');
   await disbursement.getByLabel('Spending purpose').fill('Library supplies');
   await disbursement.getByRole('button').click();
   await page.getByText('Disbursement and receipt recorded.').waitFor();
-  await route('/donations','Project Balances');
+  await page.getByRole('link',{name:'View receipt record'}).click();
   await page.getByRole('row',{name:/QA Project/}).filter({hasText:'₹200.25'}).waitFor();
+  const donationLedger=panel('Donation & Receipt Ledger');
+  await donationLedger.getByLabel('Transaction type').selectOption('Disbursement recorded');
+  await donationLedger.getByRole('button',{name:'Apply filters'}).click();
+  await donationLedger.getByText('QA-RECEIPT',{exact:false}).first().waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await donationLedger.getByText('Record details',{exact:true}).click();
+  await donationLedger.locator('.mobile-records').getByText('QA-RECEIPT',{exact:false}).waitFor();
+  await page.setViewportSize({width:1280,height:720});
   await route('/donations/audit','Ledger Audit');
   await checkAudit();
 
-  await route('/document-vault/manage','Register a Version');
+  await route('/document-vault/manage','Register a New Document');
   const file=contents=>({name:'example.txt',mimeType:'text/plain',buffer:Buffer.from(contents)});
-  const registerFile=panel('Register a Version');
-  for(const version of ['first version','second version']){
-    await registerFile.getByLabel('Document ID').fill('QA-DOC');
-    await registerFile.getByLabel('File to register').setInputFiles(file(version));
-    await registerFile.getByRole('button',{name:'Register Fingerprint'}).click();
-    await page.getByText('Fingerprint recorded for QA-DOC.').waitFor();
-  }
+  const registerFile=panel('Register a New Document');
+  await registerFile.getByLabel('Document ID').fill('QA-DOC');
+  await registerFile.getByLabel('File to register').setInputFiles(file('first version'));
+  await registerFile.getByRole('button',{name:'Register Fingerprint'}).click();
+  await page.getByText('Fingerprint recorded for QA-DOC.').waitFor();
+  await page.getByRole('link',{name:'View version history'}).click();
+  await page.getByRole('link',{name:'Add version',exact:true}).click();
+  const version=panel('Register a Version');
+  await version.getByText('Next version: v2').waitFor();
+  await version.getByLabel('File to register').setInputFiles(file('second version'));
+  await version.getByRole('button',{name:'Register Fingerprint'}).click();
+  await page.getByText('Fingerprint recorded for QA-DOC.').waitFor();
+  await version.getByRole('link',{name:'Verify a copy',exact:true}).click();
   const verifyFile=panel('Verify a Copy');
-  await verifyFile.getByLabel('Document ID (optional)',{exact:true}).fill('QA-DOC');
+  assert.equal(await verifyFile.getByLabel('Document ID (optional)',{exact:true}).inputValue(),'QA-DOC');
   await verifyFile.getByLabel('File to verify').setInputFiles(file('first version'));
   await verifyFile.getByRole('button',{name:'Verify File'}).click();
   await page.getByText('Exact fingerprint match found.').waitFor();
+  await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  await verifyFile.getByRole('button',{name:'Copy fingerprint'}).click();
+  await verifyFile.getByText('Fingerprint copied.').waitFor();
+  const [receipt]=await Promise.all([page.waitForEvent('download'),verifyFile.getByRole('button',{name:'Download verification receipt'}).click()]);
+  const receiptData=JSON.parse(await readFile(await receipt.path(),'utf8'));
+  assert.equal(receiptData.documentId,'QA-DOC');
+  assert.equal(receiptData.version,1);
+  assert.match(receiptData.fingerprint,/^[0-9a-f]{64}$/);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),receiptData.fingerprint);
   await verifyFile.getByLabel('File to verify').setInputFiles(file('modified version'));
   await verifyFile.getByRole('button',{name:'Verify File'}).click();
   await page.getByText('This file does not match any selected fingerprint.').waitFor();
+  await verifyFile.getByLabel('Document ID (optional)',{exact:true}).fill('MISSING');
+  await verifyFile.getByRole('button',{name:'Verify File'}).click();
+  await page.getByText('No versions exist for that document ID.').waitFor();
   await route('/document-vault?document=QA-DOC','Document Version History');
-  await page.getByRole('cell',{name:'v2',exact:true}).waitFor();
+  await page.getByText('Latest · v2',{exact:true}).waitFor();
+  await page.getByText('Older versions (1)',{exact:true}).click();
+  await page.getByRole('cell',{name:'v1',exact:true}).waitFor();
   await route('/document-vault/audit','Ledger Audit');
   await checkAudit();
 
@@ -241,9 +284,9 @@ try {
     ['/certificates/records','Certificates'], ['/certificates/institutions','Registered Institutions'], ['/certificates/explorer','Blockchain Explorer'], ['/certificates/reports','Issuance Trends'],
     ['/voting','Elections Dashboard'], ['/voting/cast','Voter Verification'], ['/voting/results','Vote Distribution'],
     ['/supply-chain','Supply Chain Dashboard'], ['/supply-chain/traceability','Product Journey Timeline'], ['/supply-chain/manage','Product Registration'], ['/supply-chain/learning','Blockchain Transaction Explorer'],
-    ['/land-registry','Parcel Register'], ['/land-registry/manage','Registrar Review'], ['/land-registry/audit','Ledger Audit'],
-    ['/donations','Project Balances'], ['/donations/manage','Create Project'], ['/donations/audit','Ledger Audit'],
-    ['/document-vault','Document Version History'], ['/document-vault/manage','Register a Version'], ['/document-vault/audit','Ledger Audit']
+    ['/land-registry','Parcel Register'], ['/land-registry/manage','Register Parcel'], ['/land-registry/audit','Ledger Audit'],
+    ['/donations','Project Balances'], ['/donations/manage','Record Donation'], ['/donations/audit','Ledger Audit'],
+    ['/document-vault','Document Version History'], ['/document-vault/manage','Register a New Document'], ['/document-vault/audit','Ledger Audit']
   ];
   await mkdir('test-results',{recursive:true});
   for(const [width,height] of [[1440,900],[390,844]]) {
@@ -272,7 +315,7 @@ try {
     chain[0].data.owner='Modified owner';
     localStorage.setItem(key,JSON.stringify(chain));
   });
-  await route('/land-registry/manage','Registrar Review');
+  await route('/land-registry/manage','Register Parcel');
   const ledgerSize=await page.evaluate(()=>JSON.parse(localStorage.getItem('blockchain-lab:land-registry')).length);
   await registration.getByLabel('Parcel ID').fill('BLOCKED-PARCEL');
   await registration.getByLabel('Property address').fill('1 Test Lane');
@@ -283,6 +326,16 @@ try {
   await route('/land-registry/audit','Ledger Audit');
   await page.getByRole('button',{name:'Validate ledger'}).click();
   await page.getByText('Hash mismatch detected in the ledger copy.').waitFor();
+  await page.evaluate(()=>{
+    const key='blockchain-lab:documents';
+    const chain=JSON.parse(localStorage.getItem(key));
+    chain[0].data.filename='Changed file name';
+    localStorage.setItem(key,JSON.stringify(chain));
+  });
+  await route('/document-vault/manage?action=verify','Verify a Copy');
+  await verifyFile.getByLabel('File to verify').setInputFiles(file('first version'));
+  await verifyFile.getByRole('button',{name:'Verify File'}).click();
+  await verifyFile.getByText('Ledger integrity check failed.').waitFor();
   assert.deepEqual(errors,[]);
   console.log('All six application workflows and responsive navigation checks passed.');
 } catch(error) {
