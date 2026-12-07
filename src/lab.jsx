@@ -1,10 +1,11 @@
+import {appPath} from './routes';
 import React,{cloneElement,createContext,useContext,useId,useRef,useState} from 'react';
 import {audit} from './ledger';
 import {Audit,Hero,Notice,Panel,Shell} from './ui';
 
 export function Lab({base,title,theme,icon,description,workflow,blocks,children}){
- const working=location.pathname.endsWith('/manage');
- const auditing=location.pathname.endsWith('/audit');
+ const working=appPath.endsWith('/manage');
+ const auditing=appPath.endsWith('/audit');
  const workflowIcon=icon+'-workflow';
  const block=blocks.find(item=>String(item.number)===new URLSearchParams(location.search).get('block'));
  const nav=[['Dashboard',base,'dashboard'],[workflow,base+'/manage',workflowIcon],['Ledger Audit',base+'/audit','explorer']];

@@ -1,9 +1,10 @@
+import {appPath,appUrl} from '../../src/routes';
 import React,{useRef,useState} from 'react';
 import {sha,useLedger} from '../../src/ledger';
 import {Field,Lab,LedgerForm,checkChain,clean,stamp} from '../../src/lab';
 import {Action,Notice,Panel,Pill,Stats,Table} from '../../src/ui';
 
-const base='/document-vault';
+const base=appUrl('/document-vault');
 
 export default function DocumentVault(){
  const [blocks,append]=useLedger('documents',[]);
@@ -11,7 +12,7 @@ export default function DocumentVault(){
  const [checking,setChecking]=useState(false);
  const verifyPending=useRef(false);
  const documents=[...new Set(blocks.map(block=>block.data.id))];
- const management=location.pathname.endsWith('/manage');
+ const management=appPath.endsWith('/manage');
  const active=new URLSearchParams(location.search).get('document')?.trim().toUpperCase();
  async function register(fields){
   const id=clean(fields.get('document')).toUpperCase();

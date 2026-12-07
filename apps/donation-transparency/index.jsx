@@ -1,9 +1,10 @@
+import {appPath,appUrl} from '../../src/routes';
 import React from 'react';
 import {useLedger} from '../../src/ledger';
 import {Field,Lab,LedgerForm,clean,stamp} from '../../src/lab';
 import {Action,Panel,Pill,Stats,Table} from '../../src/ui';
 
-const base='/donations';
+const base=appUrl('/donations');
 const seed=[
  {type:'Project created',data:{id:'P-010',name:'Community Reading Room'}},
  {type:'Project created',data:{id:'P-020',name:'Rainwater Harvesting'}},
@@ -37,7 +38,7 @@ function balances(chain){
 export default function Donations(){
  const [blocks,append]=useLedger('donations',seed);
  const {projects,donations,received,allocated,spent}=balances(blocks);
- const management=location.pathname.endsWith('/manage');
+ const management=appPath.endsWith('/manage');
  const projectFilter=new URLSearchParams(location.search).get('project');
  function selector(label,name,entries){
   return <Field label={label}><select name={name} required defaultValue=""><option value="" disabled>Select {label.toLowerCase()}</option>{entries.map(([key,text])=><option key={key} value={key}>{text}</option>)}</select></Field>;

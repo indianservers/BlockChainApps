@@ -1,3 +1,4 @@
+import {appPath,appUrl} from './routes';
 import React,{Suspense,lazy} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowRight} from 'lucide-react';
@@ -11,7 +12,7 @@ const apps=[
  ['donations','Donation Transparency Tracker','Follow donations from receipt and allocation to project spending.',lazy(()=>import('../apps/donation-transparency')),'ocean','donation'],
  ['document-vault','Document Timestamp & Integrity Vault','Timestamp document fingerprints and verify copies against recorded versions.',lazy(()=>import('../apps/document-timestamp-vault')),'indigo','document']
 ];
-const App=apps.find(([route])=>location.pathname.split('/')[1]===route)?.[3];
+const App=apps.find(([route])=>appPath.split('/')[1]===route)?.[3];
 function Portal() {
   return <div className="portal">
     <header><AppIcon name="lab"/> Blockchain Applications Lab <small>Indian Servers & AIMER Society</small></header>
@@ -26,7 +27,7 @@ function Portal() {
       </div>
     </section>
     <div className="portalgrid">
-      {apps.map(([route,title,description,,color,icon])=><a className={'panel '+color} key={route} href={'/'+route}>
+      {apps.map(([route,title,description,,color,icon])=><a className={'panel '+color} key={route} href={appUrl(route)}>
         <div className="app-card-art"><AppIcon name={icon} size={128}/></div>
         <h2>{title}</h2>
         <p>{description}</p>

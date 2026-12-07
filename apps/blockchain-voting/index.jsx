@@ -1,10 +1,11 @@
+import {appPath,appUrl} from '../../src/routes';
 import React,{useState} from 'react';
 import {Check,GraduationCap,Users,Vote} from 'lucide-react';
 import {Bar,BarChart,Cell,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {Audit,BlockTable,Donut,Hero,Notice,Panel,Pill,Shell,Stats,Table,Trend} from '../../src/ui';
 import {AppIcon} from '../../src/icons';
 import {useLedger} from '../../src/ledger';
-const base='/voting';
+const base=appUrl('/voting');
 const nav=[['Dashboard',base,'dashboard'],['Cast Vote',base+'/cast','vote'],['Results & Audit',base+'/results','analytics']];
 const people=[
  ['Aarav Sharma','Progressive Campus',['Upgrade campus facilities','More student events','Transparent decision-making'],'#7135e6'],
@@ -18,7 +19,7 @@ function Avatar({index}){
  return <img className="candidate-avatar" src={portraits['./art/'+(index%3)+'.png']} alt=""/>;
 }
 export default function Voting(){
- const [blocks,append]=useLedger('voting',seed);const page=location.pathname.split('/')[2]||'dashboard';
+ const [blocks,append]=useLedger('voting',seed);const page=appPath.split('/')[2]||'dashboard';
  const [id,setId]=useState(new URLSearchParams(location.search).get('election')||'council'),[selectedVoter,setVoter]=useState(''),[choice,setChoice]=useState(null),[tab,setTab]=useState(0),[receipt,setReceipt]=useState(null),[error,setError]=useState(''),[manifesto,setManifesto]=useState(null),[admin,setAdmin]=useState(false),[pending,setPending]=useState(false);
  const elections=blocks.filter(x=>x.type==='Election created').map(x=>x.data);
  const election=elections.find(x=>x.id===id)||elections[0];const candidates=election?.people||people;

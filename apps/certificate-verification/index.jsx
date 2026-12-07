@@ -1,9 +1,10 @@
+import {appPath,appUrl} from '../../src/routes';
 import React,{useState} from 'react';
 import {FilePlus,Search} from 'lucide-react';
 import {Action,Audit,Donut,Fields,Notice,Panel,Pill,QR,Shell,Stats,Table,Trend} from '../../src/ui';
 import {AppIcon} from '../../src/icons';
 import {download,sha,useLedger} from '../../src/ledger';
-const base='/certificates';
+const base=appUrl('/certificates');
 const nav=[['Dashboard',base,'dashboard'],['Issue Certificate',base+'/issue','issue'],['Verify Certificate',base+'/verify','verify'],['Certificates',base+'/records','records'],['Institutions',base+'/institutions','institutions'],['Blockchain Explorer',base+'/explorer','explorer'],['Reports & Analytics',base+'/reports','analytics']];
 const institutions=['NIT Delhi','IIM Lucknow','Delhi University','IIT Kanpur'];
 const student=[['Student Name','student','Ananya Sharma'],['Registration No.','registration','BTECH/2020/4567'],['Date of Birth','dob','15 Apr 2002'],['Email','email','ananya.sharma@example.com']];
@@ -19,7 +20,7 @@ async function issue(data){
 const seeds=await Promise.all(['Ananya Sharma','Rohit Verma','Priya Singh','Kunal Mehta','Sara Das','Dev Kapoor'].map(async(student,i)=>({type:'Issued',data:{...await issue({...suggested,student,institution:institutions[i%4]}),date:'2024-'+String(i+7).padStart(2,'0')+'-20'}})));
 export default function Certificates(){
  const [blocks,append]=useLedger('certificates',seeds);
- const page=location.pathname.split('/')[2]||'dashboard';
+ const page=appPath.split('/')[2]||'dashboard';
  const [draft,setDraft]=useState(suggested),[signed,setSigned]=useState(null),[id,setId]=useState(new URLSearchParams(location.search).get('id')||''),[query,setQuery]=useState(''),[result,setResult]=useState(null),[message,setMessage]=useState(''),[bad,setBad]=useState(false),[busy,setBusy]=useState(false),[verifyMode,setVerifyMode]=useState(id?'id':'upload');
  const records=blocks.filter(b=>b.type==='Issued'),orgs=[...institutions,...blocks.filter(b=>b.type==='Institution registered').map(b=>b.data.name)];
  const found=records.find(b=>b.data.payload.id===id.trim());

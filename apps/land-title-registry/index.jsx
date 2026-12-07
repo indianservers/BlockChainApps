@@ -1,9 +1,10 @@
+import {appPath,appUrl} from '../../src/routes';
 import React,{useState} from 'react';
 import {useLedger} from '../../src/ledger';
 import {Field,Lab,LedgerForm,Workflow,clean,fieldError,stamp,workflowUrl} from '../../src/lab';
 import {Action,Notice,Panel,Pill,Stats,Table} from '../../src/ui';
 
-const base='/land-registry';
+const base=appUrl('/land-registry');
 const seed=[
  {type:'Title registered',data:{id:'PAR-1042',address:'18 Banyan Lane, Hyderabad',owner:'Meera Rao'}},
  {type:'Title registered',data:{id:'PAR-1089',address:'52 Lakeview Road, Hyderabad',owner:'Aarav Sen'}},
@@ -38,7 +39,7 @@ export default function LandRegistry(){
  const recordUrl=id=>base+'?parcel='+encodeURIComponent(id);
  const actions=[['register','Register parcel'],['transfer','Request transfer'],['review','Registrar review']];
 
- const management=location.pathname.endsWith('/manage');
+ const management=appPath.endsWith('/manage');
  async function register(fields){
   const data={id:clean(fields.get('parcel')).toUpperCase(),address:clean(fields.get('address')),owner:clean(fields.get('owner'))};
   await append('Title registered',data,chain=>{

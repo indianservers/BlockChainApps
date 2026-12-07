@@ -1,8 +1,9 @@
+import {appPath,appUrl} from '../../src/routes';
 import React,{useState} from 'react';
 import {Boxes,CalendarDays,Factory,Route,Sprout,Store,Truck,Users} from 'lucide-react';
 import {Audit,BlockTable,Donut,Fields,Hero,Notice,Panel,Pill,QR,Shell,Stats,Table,Trend} from '../../src/ui';
 import {audit,useLedger} from '../../src/ledger';
-const base='/supply-chain';
+const base=appUrl('/supply-chain');
 const nav=[['Dashboard',base,'dashboard'],['Traceability',base+'/traceability','traceability'],['Update & Verify',base+'/manage','update'],['Learning',base+'/learning','learning']];
 const roles=['Farmer','Packaging Centre','Transporter','Retailer','Consumer'];
 const icons=[Sprout,Factory,Truck,Store,Users];
@@ -18,7 +19,7 @@ const artwork = name => illustrations['./art/'+name+'.png'];
 function Mango(){return <img className="mango" src={artwork('mango')} alt="Banganapalli mangoes"/>}
 function MapArt(){return <div className="map"><svg viewBox="0 0 520 190" role="img" aria-label="Illustrative route from Kurnool through Vijayawada to Hyderabad"><rect width="520" height="190" fill="#e4f3df"/><path d="M0 28Q95 11 99 82T230 100 340 122 520 80" fill="none" stroke="#a1d7f0" strokeWidth="12"/>{Array.from({length:12},(_,i)=><path key={i} d={`M${i*51-50} 0l70 65-30 56 90 69 M0 ${i*20}l160 -30 110 52 250 -14`} fill="none" stroke="#fff" opacity=".8" strokeWidth="1.6"/>)}<path d="M65 145Q145 179 238 115T445 39" fill="none" stroke="#5e3df5" strokeWidth="4" strokeDasharray="7 6"/>{[[65,145,'Kurnool','#069658'],[241,114,'Vijayawada','#2368ff'],[445,39,'Hyderabad','#d42353']].map(([x,y,name,color])=><g key={name}><circle cx={x} cy={y} r="8" stroke="white" strokeWidth="3" fill={color}/><text x={x} y={y-13} textAnchor="middle" fill="#12243d" fontWeight="700" fontSize="14">{name}</text></g>)}</svg><small>Illustrative shipment route</small></div>}
 export default function Supply(){
- const [blocks,append]=useLedger('supply',seed);const page=location.pathname.split('/')[2]||'dashboard';
+ const [blocks,append]=useLedger('supply',seed);const page=appPath.split('/')[2]||'dashboard';
  const [id,setId]=useState(new URLSearchParams(location.search).get('batch')||ids[0]),[role,setRole]=useState(0),[search,setSearch]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(false),[verified,setVerified]=useState(null),[expanded,setExpanded]=useState(null);
  const registrations=blocks.filter(b=>b.type==='Batch registered');
  const latestUpdate=(chain,batchId)=>chain.findLast(b=>b.data.id===batchId&&b.type!=='Batch verified');
