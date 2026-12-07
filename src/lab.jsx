@@ -9,7 +9,7 @@ export function Lab({base,title,theme,icon,description,workflow,blocks,children}
  const workflowIcon=icon+'-workflow';
  const block=blocks.find(item=>String(item.number)===new URLSearchParams(location.search).get('block'));
  const nav=[['Dashboard',base,'dashboard'],[workflow,base+'/manage',workflowIcon],['Ledger Audit',base+'/audit','explorer']];
- return <Shell theme={theme} appIcon={icon} title={title} subtitle="Local Blockchain Lab" nav={nav}>
+ return <Shell blocks={blocks} theme={theme} appIcon={icon} title={title} subtitle="Local Blockchain Lab" nav={nav}>
   <Hero title={working?workflow:title} description={description} kind={working?workflowIcon:auditing?'explorer':icon}/>
   {auditing?<Panel title="Ledger Audit" detail="Inspect SHA-256-linked transactions and test a modified copy." icon="explorer">{block&&<dl className="record-summary"><div><dt>Block #{block.number}</dt><dd>{block.type}</dd></div><div><dt>Recorded</dt><dd>{stamp(block)}</dd></div><div><dt>Transaction hash</dt><dd><code>{block.hash}</code></dd></div></dl>}<Audit blocks={blocks} responsive/></Panel>:children}
  </Shell>;

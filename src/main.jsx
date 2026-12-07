@@ -1,3 +1,4 @@
+import {LearningControls} from './learning';
 import {appPath,appUrl} from './routes';
 import React,{Suspense,lazy} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -16,9 +17,9 @@ const App=apps.find(([route])=>appPath.split('/')[1]===route)?.[3];
 function Portal() {
   return <div className="portal">
     <header><AppIcon name="lab"/> Blockchain Applications Lab <small>Indian Servers & AIMER Society</small></header>
+    <LearningControls/>
     <section className="portalhero">
       <div>
-        <span className="badge">Learning Mode</span>
         <h1>Experience Blockchain<br/>in the Real World</h1>
         <p>Explore how blockchain works through six interactive applications.</p>
       </div>

@@ -22,3 +22,8 @@ Run `npm run build` for the deployable Vite output. The Vercel rewrite serves th
 With the development server running, run `npm run test:e2e` with Edge installed. Set `BROWSER_CHANNEL` to test another Playwright-supported browser channel. Screenshots are written to the ignored `test-results` folder.
 
 The six apps run as educational simulations in a single browser. Worker consensus, IndexedDB, camera scanning, a shared explorer, and the full administrative feature list from the attached brief are outside the implemented scope.
+## Learn Blockchain
+
+Use the **Learn Blockchain** switch on the portal or any application. The preference follows you across all six apps in the same browser. A successful transaction opens a walkthrough of the saved payload, the SHA-256 block fingerprint, and the previous-block link. You can also inspect earlier transactions from the learning guide.
+
+The tampering activity changes a practice copy. It first detects the edited block’s fingerprint mismatch, then shows that updating its fingerprint breaks the following block’s link. Ledgers with fewer than two records use a two-block sample for this activity.

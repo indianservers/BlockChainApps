@@ -1,7 +1,11 @@
 import {useEffect,useState} from 'react';
+export const transactionRecorded='blockchain-lab:transaction-recorded';
 export async function sha(value) {
   const bytes = typeof value==='string' ? new TextEncoder().encode(value) : value;
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+export async function sealBlock(block){
+  return {...block,hash:await sha(JSON.stringify(block))};
 }
 export function useLedger(name,seed) {
   const key='blockchain-lab:'+name;
@@ -21,14 +25,19 @@ export function useLedger(name,seed) {
       if(!await audit(chain))throw Error('Ledger integrity check failed.');
       for(const operation of await operations(chain)){
         const block={number:chain.length+1,previous:chain.at(-1)?.hash||'0'.repeat(64),timestamp:new Date().toISOString(),...operation};
-        chain.push({...block,hash:await sha(JSON.stringify(block))});
+        chain.push(await sealBlock(block));
       }
       localStorage.setItem(key,JSON.stringify(chain));
       setBlocks(chain);
       return chain.at(-1);
     });
   }
-  return [blocks,(type,data,check)=>write(async chain=>{await check?.(chain);return [{type,data}];})];
+  async function append(type,data,check){
+    const block=await write(async chain=>{await check?.(chain);return [{type,data}];});
+    window.dispatchEvent(new CustomEvent(transactionRecorded,{detail:{hash:block.hash}}));
+    return block;
+  }
+  return [blocks,append];
 }
 export async function audit(blocks){
   return (await inspectLedger(blocks)).failedBlock===null;

@@ -12,6 +12,32 @@ async function route(path, text) {
   await page.goto(origin + path);
   await page.getByText(text, {exact:true}).first().waitFor();
 }
+const learningToggle=()=>page.getByRole('switch',{name:'Learn Blockchain'});
+async function checkLesson(storageKey,action){
+  const lesson=page.getByRole('dialog',{name:'Learn Blockchain'});
+  await lesson.getByRole('heading',{name:'See what was recorded'}).waitFor();
+  const select=lesson.getByLabel('Recorded transaction');
+  assert.match(await select.locator('option:checked').textContent(),new RegExp(action,'i'));
+  const recorded=await page.evaluate(key=>localStorage.getItem(key),'blockchain-lab:'+storageKey);
+  const blocks=JSON.parse(recorded);
+  assert.equal(await select.inputValue(),blocks.at(-1).hash);
+  await lesson.getByRole('button',{name:'Next'}).click();
+  await lesson.getByText(blocks.at(-1).hash,{exact:true}).waitFor();
+  await lesson.getByRole('button',{name:'Next'}).click();
+  await lesson.getByText(blocks.at(-1).previous,{exact:true}).waitFor();
+  await lesson.getByRole('button',{name:'Safe tampering demo'}).click();
+  await lesson.getByLabel('Practice note to add to block #1').fill('Changed by the test learner');
+  await lesson.getByRole('button',{name:'Apply change to copy'}).click();
+  await lesson.getByRole('heading',{name:'Block #1 has a fingerprint mismatch'}).waitFor();
+  await lesson.getByRole('heading',{name:'Block #2 has a broken link'}).waitFor();
+  const hashes=await lesson.locator('.learn-hashes code').allTextContents();
+  assert.notEqual(hashes[0],hashes[1]);
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),'blockchain-lab:'+storageKey),recorded);
+  await lesson.getByRole('button',{name:'Reset demo'}).click();
+  assert.equal(await lesson.getByRole('heading',{name:'Block #2 has a broken link'}).count(),0);
+  await lesson.getByRole('button',{name:'Close learning guide'}).click();
+  await learningToggle().uncheck();
+}
 async function checkAudit(){
   await page.getByRole('button',{name:'Validate ledger'}).click();
   await page.getByText('Ledger hash chain is intact.').waitFor();
@@ -39,7 +65,9 @@ try {
   await route('/certificates/issue','Student Name');
   await page.locator('select[name="institution"]').selectOption('QA Institute');
   await page.getByLabel('Student Name').fill('QA Student');
+  await learningToggle().check();
   await page.getByRole('button',{name:'Generate & Issue Certificate'}).click();
+  await checkLesson('certificates','Issued');
   const downloadButton = page.getByRole('button',{name:'Download PDF'});
   await downloadButton.waitFor();
   const [pdf] = await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
@@ -74,7 +102,9 @@ try {
 
   await route('/voting/cast','Voter Verification');
   await page.getByRole('radio',{name:'Select Aarav Sharma'}).check();
+  await learningToggle().check();
   await page.getByRole('button',{name:'Cast My Vote'}).click();
+  await checkLesson('voting','Vote cast');
   await page.getByText('Vote Successfully Recorded!').waitFor();
   await page.getByRole('button',{name:'Cast My Vote'}).click();
   await page.getByText('This voter has already voted in this election.').waitFor();
@@ -119,8 +149,10 @@ try {
   await page.getByLabel('Quantity (kg)').fill('Infinity');
   await page.getByRole('button',{name:'Register Product'}).click();
   await page.getByText('Quantity must be a finite number greater than zero.').waitFor();
+  await learningToggle().check();
   await page.getByLabel('Quantity (kg)').fill('125');
   await page.getByRole('button',{name:'Register Product'}).click();
+  await checkLesson('supply','Batch registered');
   await page.getByText('Batch registered on the local ledger.').waitFor();
   await page.getByRole('button',{name:'Transfer Ownership'}).click();
   await page.getByText('Ownership transfer on the local ledger.').waitFor();
@@ -150,7 +182,7 @@ try {
   await route('/supply-chain/learning','Blockchain Transaction Explorer');
   await checkAudit();
 
-  await route('/','Learning Mode');
+  await route('/','Learn Blockchain');
   for(const app of ['Land Title & Ownership Registry','Donation Transparency Tracker','Document Timestamp & Integrity Vault']){
     await page.getByRole('link',{name:new RegExp(app)}).click();
     await page.getByRole('heading',{name:app}).waitFor();
@@ -168,8 +200,10 @@ try {
   assert.equal(await registration.getByLabel('Parcel ID').getAttribute('aria-invalid'),'true');
   await registration.getByLabel('Parcel ID').fill('QA-PARCEL');
   await registration.getByLabel('Property address').fill('12 River Road');
+  await learningToggle().check();
   await registration.getByLabel('Initial owner').fill('Demo Seller');
   await registration.getByRole('button',{name:'Register Parcel'}).click();
+  await checkLesson('land-registry','Title registered');
   await page.getByText('Title registered on the local ledger.').waitFor();
   await page.getByRole('link',{name:'View ownership history'}).click();
   await page.getByLabel('Search parcels').fill('river road');
@@ -201,9 +235,11 @@ try {
   await panel('Create Project').getByRole('button').click();
   await page.getByText('Project created.',{exact:true}).waitFor();
   await workflow('Record donation').click();
+  await learningToggle().check();
   await panel('Record Donation').getByLabel('Donor name or alias').fill('QA Donor');
   await panel('Record Donation').getByLabel('Amount (INR)').fill('250.50');
   await panel('Record Donation').getByRole('button').click();
+  await checkLesson('donations','Donation recorded');
   await page.getByText(/Donation recorded as D-/).waitFor();
   await page.getByRole('link',{name:'Allocate this donation'}).click();
   const allocation=panel('Allocate Donation');
@@ -236,12 +272,25 @@ try {
   await route('/donations/audit','Ledger Audit');
   await checkAudit();
 
+  await page.goto(origin);
+  await learningToggle().check();
+  await page.getByRole('link',{name:/Document Timestamp & Integrity Vault/}).click();
+  assert(await learningToggle().isChecked());
+  await page.getByRole('button',{name:'Open learning guide'}).click();
+  await page.getByText('No transactions yet').waitFor();
+  await page.getByRole('button',{name:'Safe tampering demo'}).click();
+  await page.getByRole('button',{name:'Apply change to copy'}).click();
+  await page.getByRole('heading',{name:'Block #2 has a broken link'}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('blockchain-lab:documents')),null);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog',{name:'Learn Blockchain'}).waitFor({state:'hidden'});
   await route('/document-vault/manage','Register a New Document');
   const file=contents=>({name:'example.txt',mimeType:'text/plain',buffer:Buffer.from(contents)});
   const registerFile=panel('Register a New Document');
   await registerFile.getByLabel('Document ID').fill('QA-DOC');
   await registerFile.getByLabel('File to register').setInputFiles(file('first version'));
   await registerFile.getByRole('button',{name:'Register Fingerprint'}).click();
+  await checkLesson('documents','Fingerprint registered');
   await page.getByText('Fingerprint recorded for QA-DOC.').waitFor();
   await page.getByRole('link',{name:'View version history'}).click();
   await page.getByRole('link',{name:'Add version',exact:true}).click();
@@ -249,6 +298,7 @@ try {
   await version.getByText('Next version: v2').waitFor();
   await version.getByLabel('File to register').setInputFiles(file('second version'));
   await version.getByRole('button',{name:'Register Fingerprint'}).click();
+
   await page.getByText('Fingerprint recorded for QA-DOC.').waitFor();
   await version.getByRole('link',{name:'Verify a copy',exact:true}).click();
   const verifyFile=panel('Verify a Copy');
