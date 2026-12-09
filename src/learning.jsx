@@ -1,6 +1,7 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
-import {BookOpen,ChevronLeft,ChevronRight,FlaskConical,X} from 'lucide-react';
+import {BookOpen,ChevronLeft,ChevronRight,FlaskConical,Network,Target,X} from 'lucide-react';
 import {inspectLedger,sealBlock,transactionRecorded} from './ledger';
+import {AppChallenge,ConsensusDemo} from './learning-activities';
 
 const preferenceKey='blockchain-lab:learning-mode';
 const lessons={
@@ -151,7 +152,7 @@ export function LearningControls({blocks,appIcon}){
  return <>
   <div className="learn-bar">
    <label className="learn-toggle"><BookOpen size={16}/> <span>Learn Blockchain</span><input type="checkbox" role="switch" checked={enabled} onChange={toggle}/></label>
-   {enabled&&(inApp?<button type="button" className="secondary" onClick={()=>{setView('walkthrough');setSelected('');setOpened(true);}}>Open learning guide</button>:<small>Choose any app to explore its transaction walkthrough and tampering demo.</small>)}
+   {enabled&&(inApp?<button type="button" className="secondary" onClick={()=>{setView('walkthrough');setSelected('');setOpened(true);}}>Open learning guide</button>:<small>Choose any app to explore its transactions, try consensus, and solve a challenge.</small>)}
   </div>
   {inApp&&<dialog ref={dialog} className="learn-dialog" aria-labelledby={titleId} onClose={()=>setOpened(false)}>
    {opened&&<>
@@ -163,8 +164,13 @@ export function LearningControls({blocks,appIcon}){
     <div className="learn-views" role="group" aria-label="Learning activities">
      <button type="button" className="secondary" aria-pressed={view==='walkthrough'} onClick={()=>setView('walkthrough')}><BookOpen size={15}/> Transaction walkthrough</button>
      <button type="button" className="secondary" aria-pressed={view==='tamper'} onClick={()=>setView('tamper')}><FlaskConical size={15}/> Safe tampering demo</button>
+     <button type="button" className="secondary" aria-pressed={view==='consensus'} onClick={()=>setView('consensus')}><Network size={15}/> Consensus demo</button>
+     <button type="button" className="secondary" aria-pressed={view==='challenge'} onClick={()=>setView('challenge')}><Target size={15}/> Hands-on challenge</button>
     </div>
-    {view==='walkthrough'?<Walkthrough key={selected} blocks={blocks} selected={selected} setSelected={setSelected}/>:<TamperingDemo blocks={blocks}/>}
+    {view==='walkthrough'&&<Walkthrough key={selected} blocks={blocks} selected={selected} setSelected={setSelected}/>}
+    {view==='tamper'&&<TamperingDemo blocks={blocks}/>}
+    {view==='consensus'&&<ConsensusDemo/>}
+    {view==='challenge'&&<AppChallenge appIcon={appIcon}/>}
    </>}
   </dialog>}
  </>;

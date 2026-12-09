@@ -27,3 +27,7 @@ The six apps run as educational simulations in a single browser. Worker consensu
 Use the **Learn Blockchain** switch on the portal or any application. The preference follows you across all six apps in the same browser. A successful transaction opens a walkthrough of the saved payload, the SHA-256 block fingerprint, and the previous-block link. You can also inspect earlier transactions from the learning guide.
 
 The tampering activity changes a practice copy. It first detects the edited block’s fingerprint mismatch, then shows that updating its fingerprint breaks the following block’s link. Ledgers with fewer than two records use a two-block sample for this activity.
+
+The **Consensus demo** lets you broadcast a valid or invalid block, take simulated validators offline, and see whether three of five accept the proposal. The practice network runs independently of the saved ledger.
+
+The **Hands-on challenge** in each app uses its own practice data. You can compare a modified certificate, catch a duplicate vote, route a shipment, approve a parcel transfer, reconcile a payout, or spot a one-character document edit.
